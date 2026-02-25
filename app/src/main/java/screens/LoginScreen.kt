@@ -20,12 +20,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.blink.R
 import com.example.blink.ui.theme.CBTAppTheme
-//import com.example.blink.ui.theme.Poppins // Import your shared font family
+import screens.Poppins
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,24 +49,14 @@ fun LoginScreen(
 
         val scale = remember { Animatable(0.8f) }
         LaunchedEffect(Unit) {
-            scale.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
-            )
+            scale.animateTo(1f, animationSpec = tween(800, easing = FastOutSlowInEasing))
         }
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(gradientBrush)
-                .padding(24.dp),
+            modifier = Modifier.fillMaxSize().background(gradientBrush).padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Login",
                     fontFamily = Poppins,
@@ -74,6 +68,7 @@ fun LoginScreen(
 
                 var email by remember { mutableStateOf("") }
                 var password by remember { mutableStateOf("") }
+                var passwordVisible by remember { mutableStateOf(false) }
 
                 OutlinedTextField(
                     value = email,
@@ -95,7 +90,13 @@ fun LoginScreen(
                     onValueChange = { password = it },
                     label = { Text("Password", fontFamily = Poppins, color = Color.White) },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        val icon = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(icon, contentDescription = null, tint = Color.White)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = outlinedTextFieldColors(
                         focusedBorderColor = Color(0xFFFF6B6B),
@@ -112,63 +113,32 @@ fun LoginScreen(
                     fontWeight = FontWeight.Normal,
                     fontSize = 14.sp,
                     color = Color(0xFFFF6B6B),
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .clickable { onForgotPasswordClicked() }
-                        .padding(top = 4.dp)
+                    modifier = Modifier.align(Alignment.End).clickable { onForgotPasswordClicked() }.padding(top = 4.dp)
                 )
 
                 Button(
                     onClick = onLoginClicked,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
-                    border = ButtonDefaults.outlinedButtonBorder.copy(
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFFB0B0B0), Color(0xFFB0B0B0))
-                        )
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
                 ) {
-                    Text(
-                        "Login",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = Color.White
-                    )
+                    Text("Login", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White)
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Divider(color = Color.White.copy(alpha = 0.4f), thickness = 1.dp, modifier = Modifier.weight(1f))
-                    Text(
-                        "OR",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Normal,
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
+                    Text("OR", fontFamily = Poppins, fontWeight = FontWeight.Normal, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 8.dp))
                     Divider(color = Color.White.copy(alpha = 0.4f), thickness = 1.dp, modifier = Modifier.weight(1f))
                 }
 
                 Button(
                     onClick = onGoogleLoginClicked,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_google),
-                            contentDescription = "Google Icon",
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Image(painter = painterResource(id = R.drawable.ic_google), contentDescription = "Google Icon", modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Continue with Google", fontFamily = Poppins, color = Color.Black)
                     }
@@ -176,43 +146,21 @@ fun LoginScreen(
 
                 Button(
                     onClick = onTwitterLoginClicked,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DA1F2))
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_twitter),
-                            contentDescription = "Twitter Icon",
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Image(painter = painterResource(id = R.drawable.ic_twitter), contentDescription = "Twitter Icon", modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Continue with Twitter", fontFamily = Poppins, color = Color.White)
                     }
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                ) {
-                    Text(
-                        text = "Don't have an account?",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.8f)
-                    )
+                Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text("Don't have an account?", fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 14.sp, color = Color.White.copy(alpha = 0.8f))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Sign Up",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Color(0xFFFF6B6B),
-                        modifier = Modifier.clickable { onSignUpClicked() }
-                    )
+                    Text("Sign Up", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFFF6B6B), modifier = Modifier.clickable { onSignUpClicked() })
                 }
             }
         }

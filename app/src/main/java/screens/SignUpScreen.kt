@@ -20,13 +20,17 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.blink.R
 import com.example.blink.ui.theme.CBTAppTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.text.style.TextAlign
 
-// Define Poppins font family directly
 val Poppins = FontFamily(
     Font(R.font.poppins_regular, FontWeight.Normal),
     Font(R.font.poppins_bold, FontWeight.Bold)
@@ -34,35 +38,21 @@ val Poppins = FontFamily(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SignUpScreen(
-    onSignUpClicked: () -> Unit = {}
-) {
+fun SignUpScreen(onSignUpClicked: () -> Unit = {}) {
     CBTAppTheme {
-        // Futuristic gradient background
         val gradientBrush = Brush.linearGradient(
-            colors = listOf(
-                Color(0xFF121212), // dark
-                Color(0xFFB71C1C), // deep red
-                Color(0xFF1C1C1C)  // dark
-            ),
+            colors = listOf(Color(0xFF121212), Color(0xFFB71C1C), Color(0xFF1C1C1C)),
             start = Offset(0f, 0f),
             end = Offset(1000f, 2000f)
         )
 
-        // Title animation
         val scale = remember { Animatable(0.8f) }
         LaunchedEffect(Unit) {
-            scale.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
-            )
+            scale.animateTo(1f, animationSpec = tween(800, easing = FastOutSlowInEasing))
         }
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(gradientBrush)
-                .padding(24.dp),
+            modifier = Modifier.fillMaxSize().background(gradientBrush).padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -70,33 +60,32 @@ fun SignUpScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Title
                 Text(
                     text = "Create Your Account",
                     fontFamily = Poppins,
                     fontWeight = FontWeight.Bold,
                     fontSize = 28.sp,
                     color = Color.White,
-                    modifier = Modifier.graphicsLayer(
-                        scaleX = scale.value,
-                        scaleY = scale.value
-                    )
+                    modifier = Modifier.graphicsLayer(scaleX = scale.value, scaleY = scale.value)
                 )
 
-                // Subtitle
-                Text(
-                    text = "Join Blink today and start your journey.\nIt only takes a minute!",
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 16.sp,
-                    color = Color.White.copy(alpha = 0.8f)
-                )
+
+                        Text(
+                            text = "Join Blink today and start your journey.\nIt only takes a minute!",
+                            fontFamily = Poppins,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 16.sp,
+                            color = Color.White.copy(alpha = 0.8f),
+                            textAlign = TextAlign.Center,              // center the text
+                            modifier = Modifier.fillMaxWidth()         // ensure it spans the width
+                        )
+
 
                 var name by remember { mutableStateOf("") }
                 var email by remember { mutableStateOf("") }
                 var password by remember { mutableStateOf("") }
+                var passwordVisible by remember { mutableStateOf(false) }
 
-                // Name field
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -112,7 +101,6 @@ fun SignUpScreen(
                     )
                 )
 
-                // Email field
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -128,13 +116,18 @@ fun SignUpScreen(
                     )
                 )
 
-                // Password field
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = { Text("Password", fontFamily = Poppins, color = Color.White) },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        val icon = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(icon, contentDescription = null, tint = Color.White)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = outlinedTextFieldColors(
                         focusedBorderColor = Color(0xFFFF6B6B),
@@ -145,45 +138,30 @@ fun SignUpScreen(
                     )
                 )
 
-                // CTA button
                 Button(
                     onClick = onSignUpClicked,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Black
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
                 ) {
-                    Text(
-                        "Sign Up",
-                        fontFamily = Poppins,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White
-                    )
+                    Text("Sign Up", fontFamily = Poppins, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = Color.White)
                 }
 
-                // Write-up leading to login
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Already have an account? ",
+                Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                    Text("Already have an account? ",
                         fontFamily = Poppins,
                         fontWeight = FontWeight.Normal,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.8f)
                     )
-                    Text(
-                        text = "Login",
+                    Text("Login",
                         fontFamily = Poppins,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFFFF6B6B),
-                        modifier = Modifier.clickable { /* not functional yet */ }
+                        modifier = Modifier.clickable {
+                            // Clickable styling only, no routing
+                        }
                     )
                 }
             }
