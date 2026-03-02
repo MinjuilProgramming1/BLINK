@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "987054017681",
+    "project_id": "blink-admin-47a7d",
+    "storage_bucket": "blink-admin-47a7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:987054017681:android:35f409f63aaa3e410e4330",
+        "android_client_info": {
+          "package_name": "com.example.blink"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "987054017681-85ljpqbm4r1s4cfbpd1mo8083ihbk50m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTXQW5bDsn2lCkh7u4k0l2l_93wuXKTxc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "987054017681-85ljpqbm4r1s4cfbpd1mo8083ihbk50m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
