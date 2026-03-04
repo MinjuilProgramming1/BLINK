@@ -1,56 +1,94 @@
 package com.example.blink.viewmodel
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.firestore.FirebaseFirestore
+import com.example.blink.repository.MockExamRepository
+import com.example.blink.screens.MockExamState
+import com.example.blink.screens.MockQuestion
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-
-data class QuestionModel(
-    val id: String = "",
-    val questionText: String = "",
-    val options: List<String> = emptyList(),
-    val correctAnswerIndex: Int = 0
-)
 
 class MockExamViewModel : ViewModel() {
 
-    var questions by mutableStateOf<List<QuestionModel>>(emptyList())
-        private set
+    private val _state = mutableStateOf(MockExamState())
+    val state: androidx.compose.runtime.State<MockExamState> = _state
 
-    var isLoading by mutableStateOf(false)
-        private set
+    private var timerJob: Job? = null
 
-    var errorMessage by mutableStateOf<String?>(null)
-        private set
-
-    fun loadMockExam() {
+    fun startExam(subjects: List<String>) {
         viewModelScope.launch {
-            isLoading = true
-            errorMessage = null
-            try {
-                val snapshot = FirebaseFirestore.getInstance()
-                    .collection("questions") // Ensure this collection exists
-                    .limit(10) // Load 10 questions for the mock
-                    .get()
-                    .await()
+            _state.value = _state.value.copy(isLoading = true)
 
-                val questionList = snapshot.documents.mapNotNull { doc ->
-                    doc.toObject(QuestionModel::class.java)?.copy(id = doc.id)
-                }
+            val questions = MockExamRepository.getQuestionsForSubjects(subjects)
 
-                questions = questionList
-                if (questions.isEmpty()) {
-                    errorMessage = "No questions found in database."
-                }
-            } catch (e: Exception) {
-                errorMessage = "Failed to load questions: ${e.message}"
-            } finally {
-                isLoading = false
+            // Calculate time: e.g., 1 minute per question
+            val totalTime = questions.size * 60L
+
+            _state.value = _state.value.copy(
+                isLoading = false,
+                questions = questions,
+                timeRemainingInSeconds = totalTime
+            )
+
+            startTimer()
+        }
+    }
+
+    private fun startTimer() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (_state.value.timeRemainingInSeconds > 0 && isActive) {
+                delay(1000)
+                _state.value = _state.value.copy(
+                    timeRemainingInSeconds = _state.value.timeRemainingInSeconds - 1
+                )
+            }
+            if (_state.value.timeRemainingInSeconds <= 0) {
+                finishExam()
             }
         }
+    }
+
+    fun selectAnswer(optionIndex: Int) {
+        val currentQuestion = _state.value.questions.getOrNull(_state.value.currentQuestionIndex) ?: return
+        val newAnswers = _state.value.selectedAnswers.toMutableMap()
+        newAnswers[currentQuestion.id] = optionIndex
+        _state.value = _state.value.copy(selectedAnswers = newAnswers)
+    }
+
+    fun nextQuestion() {
+        if (_state.value.currentQuestionIndex < _state.value.questions.size - 1) {
+            _state.value = _state.value.copy(currentQuestionIndex = _state.value.currentQuestionIndex + 1)
+        }
+    }
+
+    fun previousQuestion() {
+        if (_state.value.currentQuestionIndex > 0) {
+            _state.value = _state.value.copy(currentQuestionIndex = _state.value.currentQuestionIndex - 1)
+        }
+    }
+
+    fun finishExam() {
+        timerJob?.cancel()
+        _state.value = _state.value.copy(isFinished = true)
+    }
+
+    fun calculateScore(): Int {
+        var score = 0
+        _state.value.questions.forEach { question ->
+            val userAnswer = _state.value.selectedAnswers[question.id]
+            if (userAnswer == question.correctAnswerIndex) {
+                score++
+            }
+        }
+        return score
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        timerJob?.cancel()
     }
 }

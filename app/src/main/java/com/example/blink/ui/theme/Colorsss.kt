@@ -12,8 +12,24 @@ val Zinc400 = Color(0xFFA1A1AA)
 val Zinc300 = Color(0xFFD4D4D8)
 
 val Red500 = Color(0xFFEF4444)
-val Orange500 = Color(0xFFF97316)
+//val Orange500 = Color(0xFFF97316)
 val Yellow500 = Color(0xFFEAB308)
-val Green500 = Color(0xFF22C55E)
+//val Green500 = Color(0xFF22C55E)
+
+private val TealLight = Color(0xFF5EEAD4)
+ private val TealGlow = Color(0xFF14B8A6)
+
+val Blue500 = Color(0xFF3B82F6)
+val Teal500 = Color(0xFF14B8A6)
+
+
+// In your ui/theme/Color.kt file
+
+val Green400 = Color(0xFF4ADE80)  // Bright, vibrant green
+val Green500 = Color(0xFF22C55E)  // Standard green (used in previous code)
+
+val Orange400 = Color(0xFFFB923C) // Warm, bright orange
+val Orange500 = Color(0xFFF97316) // Standard orange
+
 
 val Poppins = androidx.compose.ui.text.font.FontFamily.Default

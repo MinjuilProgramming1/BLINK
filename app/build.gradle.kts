@@ -58,6 +58,8 @@ dependencies {
 
     implementation("com.google.android.gms:play-services-auth:21.2.0")
 
+    implementation("androidx.lifecycle:lifecycle-process:2.6.2") // Use the latest version
+
     // Fixed: removed <version> placeholder, managed by BOM above
     implementation("androidx.compose.material:material-icons-extended")
 
@@ -77,6 +79,7 @@ dependencies {
     implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:12.1.0")
 
     implementation ("com.google.accompanist:accompanist-systemuicontroller:0.34.0")
+    implementation(libs.androidx.compose.testing)
     // --- Testing ---
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

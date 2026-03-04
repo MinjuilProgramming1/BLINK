@@ -1,6 +1,6 @@
 package com.example.blink.screens
 
-import GlassCard
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.blink.components.AnimatedCircularProgress
+import com.example.blink.components.GlassCard
 import com.example.blink.ui.theme.*
 import com.example.blink.viewmodel.QuestionModel
 
@@ -80,7 +81,11 @@ fun QuestionDisplayScreen(
                 }
             }
             error != null -> {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text(text = error, color = Red500, fontFamily = Poppins)
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = Red500)) {
@@ -144,10 +149,12 @@ fun QuestionDisplayScreen(
                                 selectedOption = null
                                 currentIndex--
                             },
-                            modifier = Modifier.weight(1f).height(54.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(54.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Zinc400),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Zinc700)
+                            border = BorderStroke(1.dp, Zinc700)
                         ) {
                             Text("Previous", fontFamily = Poppins, fontWeight = FontWeight.SemiBold)
                         }
@@ -163,7 +170,9 @@ fun QuestionDisplayScreen(
                                 onExit()
                             }
                         },
-                        modifier = Modifier.weight(2f).height(54.dp),
+                        modifier = Modifier
+                            .weight(2f)
+                            .height(54.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Red500)
                     ) {
@@ -203,10 +212,21 @@ private fun QuizOption(text: String, isSelected: Boolean, onSelect: () -> Unit) 
             contentAlignment = Alignment.Center
         ) {
             if (isSelected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
         Spacer(modifier = Modifier.width(16.dp))
-        Text(text = text, fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = if (isSelected) Color.White else Zinc300)
+        Text(
+            text = text,
+            fontFamily = Poppins,
+            fontWeight = FontWeight.Medium,
+            fontSize = 16.sp,
+            color = if (isSelected) Color.White else Zinc300
+        )
     }
 }

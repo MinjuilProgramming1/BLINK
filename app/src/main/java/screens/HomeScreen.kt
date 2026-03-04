@@ -1,11 +1,10 @@
 package com.example.blink.screens
 
-import GlassCard
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,309 +15,90 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.blink.components.AnimatedCircularProgress
 import com.example.blink.ui.theme.*
 import com.example.blink.viewmodel.DashboardViewModel
 import java.util.Calendar
 
+// Enhanced Colors
+private val TealGlow = Color(0xFF14B8A6)
+private val TealLight = Color(0xFF5EEAD4)
+private val DeepBackground = Color(0xFF09090B)
+private val CardBackground = Color(0xFF18181B).copy(alpha = 0.7f)
+
+// Warm Palette
+private val SunYellow = Color(0xFFFACC15)
+private val SunsetOrange = Color(0xFFF97316)
+private val SunsetRed = Color(0xFFEF4444)
+
+// Requested Colors
+private val Green400 = Color(0xFF4ADE80)
+private val Orange400 = Color(0xFFFB923C)
+
 @Composable
 fun DashboardScreen(
-    viewModel: DashboardViewModel = viewModel() // Connect ViewModel
+    viewModel: DashboardViewModel = viewModel(),
+    onNavigateToGoalSetting: () -> Unit,
+    onNavigateToHistory: () -> Unit
 ) {
-    // Collect the username from the ViewModel
-    val username by remember { derivedStateOf { viewModel.username } }
-
-    // Mock Data
-    val currentStreak = 12
-    val studyTimeToday = 2.5f
-    val weeklyGoal = 0.72f
-    val accuracy = 0.95f
-    val recentTestName = "Quadratic Equation"
-    val recentTestScore = 0.85f
-    val recentActivities = listOf(
-        Triple("Algebra Basics", 0.90f, Red500),
-        Triple("Geometry Quiz", 0.75f, Orange500),
-        Triple("Calculus Intro", 0.60f, Yellow500)
-    )
+    val username = viewModel.username
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Zinc950)
+            .background(DeepBackground)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(28.dp)
     ) {
-        // Pass the dynamic username to the Header
-        HeaderSectionSimple(username = username)
+        // --- 1. Premium Header with Sun/Moon & Warm Border ---
+        PremiumHeaderAdvanced(username = username)
 
-        // Horizontal Scrolling Stats with Indicator
-        HorizontalStatsSection(
-            currentStreak = currentStreak,
-            studyTimeToday = studyTimeToday,
-            weeklyGoal = weeklyGoal,
-            accuracy = accuracy
+        // --- 2. Hero Stat Card ---
+        HeroStatCard(
+            streak = viewModel.currentStreak,
+            studyTimeFormatted = viewModel.getFormattedTime(viewModel.studyTimeMinutes)
         )
 
-        // Recent Test Card
-        RecentTestCard(
-            testName = recentTestName,
-            score = recentTestScore
+        // --- 3. Daily Goal with PULSATING GLOW ---
+        // FIXED: Mapped to Daily Goal variables from ViewModel
+        PulsatingGoalCard(
+            progress = viewModel.getGoalProgressPercent(),
+            currentMinutes = viewModel.studyTimeMinutes,
+            goalMinutes = viewModel.dailyGoalMinutes,
+            onClick = onNavigateToGoalSetting
         )
 
-        // Recent Activity
-        ActivitySection(activities = recentActivities)
-
-        Spacer(modifier = Modifier.height(80.dp))
-    }
-}
-
-@Composable
-private fun HeaderSectionSimple(username: String) { // Accept username parameter
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = getGreetingIcon(),
-                contentDescription = null,
-                tint = Orange500,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = getGreeting(),
-                    fontFamily = Poppins,
-                    color = Zinc400,
-                    fontSize = 14.sp
-                )
-                Text(
-                    text = username, // USE DYNAMIC USERNAME HERE
-                    fontFamily = Poppins,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp,
-                    color = Color.White
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(colors = listOf(Red500, Orange500))),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(Zinc900),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-            }
-        }
-    }
-}
-
-// ... (Rest of the code remains the same: HorizontalStatsSection, StatCard, etc.)
-
-@Composable
-private fun HorizontalStatsSection(
-    currentStreak: Int,
-    studyTimeToday: Float,
-    weeklyGoal: Float,
-    accuracy: Float
-) {
-    val statsPages = listOf(
-        listOf(
-            Triple("Streak", Orange500) { StatCardData("$currentStreak", "Day Streak", currentStreak / 30f, Icons.Filled.LocalFireDepartment) },
-            Triple("Hours", Red500) { StatCardData("$studyTimeToday", "Hours", studyTimeToday / 5f, Icons.Filled.Timer) }
-        ),
-        listOf(
-            Triple("Goal", Yellow500) { StatCardData("${(weeklyGoal * 100).toInt()}%", "Goal", weeklyGoal, Icons.Filled.Flag) },
-            Triple("Accuracy", Green500) { StatCardData("${(accuracy * 100).toInt()}%", "Accuracy", accuracy, Icons.Filled.GpsFixed) }
+        // --- 4. Accuracy Ring (Teal Theme) ---
+        AccuracyRingCard(
+            accuracy = viewModel.getAccuracyPercent(),
+            correct = viewModel.correctAnswers,
+            total = viewModel.totalAnswers
         )
-    )
 
-    val pagerState = rememberPagerState(pageCount = { statsPages.size })
+        // --- 5. Recent Activity ---
+        RecentActivitySection(
+            testName = viewModel.recentTestName,
+            score = viewModel.recentTestScore,
+            onSeeAllClick = onNavigateToHistory
+        )
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth(),
-            pageSpacing = 16.dp
-        ) { page ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                statsPages[page].forEach { (title, color, dataProvider) ->
-                    val data = dataProvider()
-                    StatCard(
-                        modifier = Modifier.weight(1f),
-                        progress = data.progress,
-                        progressColor = color,
-                        title = data.title,
-                        subtitle = data.subtitle,
-                        icon = data.icon
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(statsPages.size) { iteration ->
-                val color = if (pagerState.currentPage == iteration) Orange500 else Zinc700
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(if (pagerState.currentPage == iteration) 8.dp else 6.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                )
-            }
-        }
+        Spacer(modifier = Modifier.height(60.dp))
     }
 }
 
-private data class StatCardData(
-    val title: String,
-    val subtitle: String,
-    val progress: Float,
-    val icon: ImageVector
-)
-
-@Composable
-private fun StatCard(
-    modifier: Modifier = Modifier,
-    progress: Float,
-    progressColor: Color,
-    title: String,
-    subtitle: String,
-    icon: ImageVector
-) {
-    GlassCard(modifier = modifier) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 16.dp)
-        ) {
-            AnimatedCircularProgress(
-                modifier = Modifier.size(95.dp),
-                progress = progress,
-                progressColor = progressColor,
-                strokeWidth = 6.dp,
-                title = title,
-                titleSize = 22.sp,
-                subtitle = ""
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = progressColor, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = subtitle, fontFamily = Poppins, fontSize = 12.sp, color = Zinc400)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecentTestCard(testName: String, score: Float) {
-    Column {
-        Text(text = "Recent Test", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White)
-        Spacer(modifier = Modifier.height(12.dp))
-        GlassCard {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Red500.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Assignment, contentDescription = null, tint = Red500, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(text = testName, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White)
-                            Text(text = "Mathematics", fontFamily = Poppins, fontSize = 13.sp, color = Zinc500)
-                        }
-                    }
-                }
-                AnimatedCircularProgress(
-                    modifier = Modifier.size(70.dp),
-                    progress = score,
-                    progressColor = Red500,
-                    strokeWidth = 5.dp,
-                    title = "${(score * 100).toInt()}%",
-                    titleSize = 16.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActivitySection(activities: List<Triple<String, Float, Color>>) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text = "Activity", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White)
-            Text(text = "See All", fontFamily = Poppins, fontSize = 14.sp, color = Orange500, fontWeight = FontWeight.Medium)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            activities.forEach { (name, score, color) ->
-                ActivityItem(name = name, score = score, accentColor = color)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActivityItem(name: String, score: Float, accentColor: Color) {
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(accentColor.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Text(text = name, fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = Color.White)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "${(score * 100).toInt()}%", fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = if (score > 0.8f) Green500 else accentColor)
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Zinc600, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
+// --- Header Logic ---
 fun getGreetingIcon(): ImageVector {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     return if (hour < 18) Icons.Filled.WbSunny else Icons.Filled.NightsStay
@@ -330,5 +110,472 @@ fun getGreeting(): String {
         in 0..11 -> "Good Morning"
         in 12..17 -> "Good Afternoon"
         else -> "Good Evening"
+    }
+}
+
+@Composable
+private fun PremiumHeaderAdvanced(username: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val isDay = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 18
+            val iconBgGradient = if (isDay) listOf(SunYellow, SunsetOrange) else listOf(Color(0xFF3B82F6), Color(0xFF1E293B))
+            val iconTint = if (isDay) Color.White else Color(0xFF94A3B8)
+
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(iconBgGradient)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = getGreetingIcon(),
+                    contentDescription = "Greeting Icon",
+                    tint = iconTint,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column {
+                Text(
+                    text = getGreeting(),
+                    fontFamily = Poppins,
+                    color = Zinc500,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = username,
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 26.sp,
+                    color = Color.White
+                )
+            }
+        }
+
+        // User Avatar with YELLOW-RED Gradient Border
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .background(SunsetOrange.copy(alpha = 0.25f), CircleShape)
+                    .blur(14.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(colors = listOf(SunYellow, SunsetOrange, SunsetRed)))
+                    .padding(2.5.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(Zinc900),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Person,
+                        contentDescription = "Profile",
+                        tint = SunYellow,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Hero Stat Card ---
+@Composable
+private fun HeroStatCard(streak: Int, studyTimeFormatted: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(colors = listOf(Zinc900, Zinc900.copy(alpha = 0.95f))))
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(SunsetOrange.copy(alpha = 0.1f), Color.Transparent),
+                    radius = 200f
+                ),
+                radius = 200f,
+                center = Offset(size.width * 0.8f, size.height * 0.2f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            StatItem(
+                icon = Icons.Filled.LocalFireDepartment,
+                iconTint = Orange400,
+                value = streak.toString(),
+                label = "Day Streak",
+                modifier = Modifier.weight(1f)
+            )
+
+            Box(
+                modifier = Modifier.width(1.dp).height(60.dp)
+                    .align(Alignment.CenterVertically).background(Zinc800)
+            )
+
+            StatItem(
+                icon = Icons.Filled.Timer,
+                iconTint = TealLight,
+                value = studyTimeFormatted,
+                label = "Time Today",
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.StatItem(
+    icon: ImageVector,
+    iconTint: Color,
+    value: String,
+    label: String,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier.size(48.dp).background(iconTint.copy(alpha = 0.1f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = value, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Color.White)
+        Text(text = label, fontFamily = Poppins, fontSize = 12.sp, color = Zinc500)
+    }
+}
+
+// --- Goal Card with PULSATING GLOW ---
+// --- Goal Card with PULSATING GLOW ---
+@Composable
+private fun PulsatingGoalCard(
+    progress: Float,
+    currentMinutes: Int,
+    goalMinutes: Int,
+    onClick: () -> Unit
+) {
+    // Animation for the pulsating glow
+    val infiniteTransition = rememberInfiniteTransition(label = "Pulse")
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "GlowAlpha"
+    )
+
+    // Animation for the moving gradient
+    val shimmerTransition = rememberInfiniteTransition(label = "Shimmer")
+    val shimmerTranslate by shimmerTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(animation = tween(2000, easing = LinearEasing)),
+        label = "ShimmerAnim"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(CardBackground)
+            .clickable { onClick() }
+            .padding(24.dp)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Daily Goal",
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    // This text automatically updates because goalMinutes and currentMinutes change
+                    Text(
+                        text = "$currentMinutes / $goalMinutes min",
+                        fontFamily = Poppins,
+                        fontSize = 13.sp,
+                        color = Zinc400
+                    )
+                }
+
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { progress }, // Updates based on new goal calculation
+                        modifier = Modifier.size(52.dp),
+                        color = SunsetOrange,
+                        strokeWidth = 4.dp,
+                        trackColor = Zinc800,
+                        strokeCap = StrokeCap.Round
+                    )
+                    Icon(
+                        Icons.Filled.ChevronRight,
+                        contentDescription = "Edit Goal",
+                        tint = Zinc400,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Progress Bar Container
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(14.dp) // Slightly taller for the glow effect
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Zinc800)
+            ) {
+                // The Glow Layer (Behind the bar)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress) // Width based on progress
+                        .fillMaxHeight()
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(SunYellow, SunsetOrange, SunsetRed),
+                                start = Offset(shimmerTranslate - 500f, 0f),
+                                end = Offset(shimmerTranslate, 0f)
+                            )
+                        )
+                        .blur(8.dp) // Create the glow
+                        .alpha(glowAlpha) // Apply pulsation
+                )
+
+                // The Actual Progress Bar (Foreground)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress) // Width based on progress
+                        .height(10.dp)
+                        .align(Alignment.CenterStart)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(SunYellow, SunsetOrange, SunsetRed),
+                                start = Offset(shimmerTranslate - 500f, 0f),
+                                end = Offset(shimmerTranslate, 0f)
+                            )
+                        )
+                )
+            }
+        }
+    }
+}
+// --- Accuracy Card (Teal) ---
+@Composable
+private fun AccuracyRingCard(accuracy: Int, correct: Int, total: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(CardBackground)
+            .padding(24.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Accuracy Rate",
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "$correct",
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        color = Green400
+                    )
+                    Text(
+                        text = " correct answers",
+                        fontFamily = Poppins,
+                        fontSize = 13.sp,
+                        color = Zinc500
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Green400.copy(alpha = 0.1f)
+                ) {
+                    Text(
+                        text = "Excellent",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        fontFamily = Poppins,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Green400
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Box(modifier = Modifier.size(110.dp), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawArc(
+                        color = Zinc800,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            colors = listOf(TealGlow, TealLight),
+                            center = center
+                        ),
+                        startAngle = -90f,
+                        sweepAngle = (accuracy / 100f) * 360f,
+                        useCenter = false,
+                        style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$accuracy%",
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Score",
+                        fontFamily = Poppins,
+                        fontSize = 11.sp,
+                        color = Zinc500
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Recent Activity ---
+@Composable
+private fun RecentActivitySection(
+    testName: String,
+    score: Float,
+    onSeeAllClick: () -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Recent Tests",
+                fontFamily = Poppins,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                color = Color.White
+            )
+            Text(
+                text = "See All",
+                fontFamily = Poppins,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = TealLight,
+                modifier = Modifier.clickable { onSeeAllClick() }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(CardBackground)
+                .padding(4.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Zinc900.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(TealGlow.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Assignment,
+                        contentDescription = null,
+                        tint = TealLight,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = testName,
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 16.sp,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Mathematics",
+                        fontFamily = Poppins,
+                        fontSize = 13.sp,
+                        color = Zinc500
+                    )
+                }
+                Text(
+                    text = "${(score * 100).toInt()}%",
+                    fontFamily = Poppins,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Green400
+                )
+            }
+        }
     }
 }

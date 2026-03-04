@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -30,7 +31,19 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.blink.R
 import com.example.blink.ui.theme.CBTAppTheme
+import com.example.blink.ui.theme.Poppins
+import com.example.blink.ui.theme.Zinc700
+import com.example.blink.ui.theme.Zinc800
+import com.example.blink.ui.theme.Zinc900
 import kotlinx.coroutines.launch
+
+// --- UI Color Palette ---
+private val TealGlow = Color(0xFF14B8A6)
+private val TealLight = Color(0xFF5EEAD4)
+private val SunYellow = Color(0xFFFACC15)
+private val SunsetOrange = Color(0xFFF97316)
+private val SunsetRed = Color(0xFFEF4444)
+private val DeepBackground = Color(0xFF09090B)
 
 data class OnboardingPage(
     val icon: ImageVector,
@@ -86,21 +99,21 @@ fun OnboardingScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Zinc950),
+                .background(DeepBackground),
             contentAlignment = Alignment.Center
         ) {
-            // Ambient Background Glows
+            // Ambient Background Glows (Matching Theme)
             Box(
                 modifier = Modifier
                     .offset(x = (-100).dp, y = (-200).dp)
                     .size(350.dp)
-                    .background(Red600.copy(alpha = 0.15f), shape = RoundedCornerShape(200.dp))
+                    .background(TealGlow.copy(alpha = 0.15f), shape = RoundedCornerShape(200.dp))
             )
             Box(
                 modifier = Modifier
                     .offset(x = 120.dp, y = 250.dp)
                     .size(300.dp)
-                    .background(Orange500.copy(alpha = 0.1f), shape = RoundedCornerShape(200.dp))
+                    .background(SunsetOrange.copy(alpha = 0.1f), shape = RoundedCornerShape(200.dp))
             )
 
             Column(
@@ -133,8 +146,7 @@ fun OnboardingScreen(
                             logoRotation.snapTo(-90f)
                             contentAlpha.snapTo(0f)
 
-                            // FASTER ANIMATIONS HERE
-                            // Increased stiffness (300f vs 100f) makes it snappier
+                            // Snappy Animations
                             logoScale.animateTo(
                                 1f,
                                 animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f)
@@ -143,7 +155,6 @@ fun OnboardingScreen(
                                 0f,
                                 animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f)
                             )
-                            // Reduced duration (300ms vs 600ms) makes text appear faster
                             contentAlpha.animateTo(
                                 1f,
                                 animationSpec = tween(300, easing = FastOutSlowInEasing)
@@ -159,6 +170,7 @@ fun OnboardingScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.padding(horizontal = 32.dp)
                         ) {
+                            // Icon Container with Glassmorphism & Gradient
                             Box(
                                 modifier = Modifier.graphicsLayer {
                                     scaleX = logoScale.value
@@ -167,19 +179,35 @@ fun OnboardingScreen(
                                 },
                                 contentAlignment = Alignment.Center
                             ) {
+                                // Outer Glass Box
                                 Box(
                                     modifier = Modifier
                                         .size(160.dp)
                                         .clip(RoundedCornerShape(40.dp))
-                                        .background(Zinc900.copy(alpha = 0.6f)),
+                                        .background(Zinc900.copy(alpha = 0.7f))
+                                        .border(1.dp, Zinc800.copy(alpha = 0.5f), RoundedCornerShape(40.dp))
+                                        .padding(24.dp), // Padding to inner box
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = pageData.icon,
-                                        contentDescription = null,
-                                        tint = Red500,
-                                        modifier = Modifier.size(80.dp)
-                                    )
+                                    // Inner Gradient Box
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .background(
+                                                Brush.linearGradient(
+                                                    colors = listOf(SunYellow, SunsetOrange, SunsetRed)
+                                                )
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = pageData.icon,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(64.dp)
+                                        )
+                                    }
                                 }
                             }
 
@@ -221,12 +249,13 @@ fun OnboardingScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(bottom = 32.dp)
                 ) {
+                    // Indicators
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(bottom = 24.dp)
                     ) {
                         repeat(pagerState.pageCount) { iteration ->
-                            val color = if (pagerState.currentPage == iteration) Red500 else Zinc700
+                            val color = if (pagerState.currentPage == iteration) TealLight else Zinc700
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
@@ -238,6 +267,7 @@ fun OnboardingScreen(
 
                     val isLastPage = pagerState.currentPage == pages.lastIndex
 
+                    // Gradient Button
                     Button(
                         onClick = {
                             if (isLastPage) {
@@ -263,7 +293,7 @@ fun OnboardingScreen(
                                 .fillMaxSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        colors = listOf(Red600, Red500)
+                                        colors = listOf(SunYellow, SunsetOrange, SunsetRed)
                                     )
                                 ),
                             contentAlignment = Alignment.Center
