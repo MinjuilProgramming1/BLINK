@@ -41,8 +41,8 @@ private val SunsetRed = Color(0xFFEF4444)
 private val DeepBackground = Color(0xFF09090B)
 
 // Zinc Shades
-private val Zinc900 = Color(0xFF18181B)
-private val Zinc800 = Color(0xFF27272A)
+//private val Zinc900 = Color(0xFF18181B)
+//private val Zinc800 = Color(0xFF27272A
 
 // Font
 val Poppins = FontFamily(

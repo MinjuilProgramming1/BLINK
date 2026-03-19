@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.ViewModel
@@ -22,6 +23,14 @@ import java.util.Locale
 class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
 
     var username by mutableStateOf("User")
+        private set
+
+    // ADDED: Email State
+    var email by mutableStateOf("")
+        private set
+
+    // ADDED: Photo URL State
+    var photoUrl by mutableStateOf<String?>(null)
         private set
 
     // Stats State
@@ -43,15 +52,34 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
     var recentTestScore by mutableStateOf(0.0f)
         private set
 
+    // Flag to ensure data is loaded before timer starts
+    private var isDataLoaded by mutableStateOf(false)
+
     private var timerJob: Job? = null
     private val dateFormatter = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
 
+    // --- FIX: AUTH STATE LISTENER ---
+    private val auth = FirebaseAuth.getInstance()
+
+    private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        val user = firebaseAuth.currentUser
+        if (user != null) {
+            // User is logged in (or just logged in), fetch data immediately
+            fetchUserName()
+            fetchAndCalculateStats()
+        } else {
+            // User logged out, reset state
+            resetLocalData()
+        }
+    }
+
     init {
         // Register this ViewModel as an observer of the Application Process Lifecycle
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        ProcessLifecycleOwner.Companion.get().lifecycle.addObserver(this)
 
-        fetchUserName()
-        fetchAndCalculateStats()
+        // Register Auth Listener to detect login changes
+        auth.addAuthStateListener(authStateListener)
+
         scheduleMidnightReset()
     }
 
@@ -60,7 +88,9 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
     override fun onResume(owner: LifecycleOwner) {
         super.onResume(owner)
         // App came to foreground: Start counting time
-        startTimer(studyTimeMinutes)
+        if (isDataLoaded) {
+            startTimer()
+        }
     }
 
     override fun onPause(owner: LifecycleOwner) {
@@ -69,19 +99,34 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
         stopTimer()
     }
 
+    override fun onCleared() {
+        super.onCleared()
+        // Safety save in case the app is killed
+        saveTimeToFirestore(studyTimeMinutes)
+
+        // Remove observers
+        ProcessLifecycleOwner.Companion.get().lifecycle.removeObserver(this)
+        auth.removeAuthStateListener(authStateListener)
+    }
+
     // --- Timer Logic ---
 
-    private fun startTimer(startMinutes: Int) {
+    private fun startTimer() {
         // Cancel any existing job to prevent duplicates
         timerJob?.cancel()
-        var minutesElapsed = startMinutes
 
         timerJob = viewModelScope.launch {
             while (isActive) {
                 delay(60_000) // Wait for 1 minute
-                minutesElapsed++
-                studyTimeMinutes = minutesElapsed
-                saveTimeToFirestore(minutesElapsed)
+
+                // Use the state variable directly, NOT a local copy.
+                // This ensures if a Reset happens elsewhere, this timer sees the 0 value.
+                studyTimeMinutes++
+
+                // OPTIMIZATION: Save every 5 minutes to reduce Firestore costs
+                if (studyTimeMinutes % 5 == 0) {
+                    saveTimeToFirestore(studyTimeMinutes)
+                }
             }
         }
     }
@@ -89,14 +134,27 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
     private fun stopTimer() {
         timerJob?.cancel()
         timerJob = null
-        // Optional: Save immediately when pausing to ensure data isn't lost
+        // Save immediately when pausing to ensure data isn't lost
         saveTimeToFirestore(studyTimeMinutes)
+    }
+
+    private fun resetLocalData() {
+        username = "Guest"
+        email = ""
+        photoUrl = null
+        currentStreak = 0
+        studyTimeMinutes = 0
+        correctAnswers = 0
+        totalAnswers = 0
+        recentTestName = "No recent test"
+        recentTestScore = 0.0f
+        isDataLoaded = false
     }
 
     // --- Data Fetching ---
 
     private fun fetchUserName() {
-        val userId = FirebaseAuth.getInstance().currentUser?.uid
+        val userId = auth.currentUser?.uid
         if (userId != null) {
             FirebaseFirestore.getInstance().collection("users").document(userId)
                 .get()
@@ -104,22 +162,38 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
                     if (document != null && document.exists()) {
                         val name = document.getString("username")
                             ?: document.getString("name")
-                            ?: FirebaseAuth.getInstance().currentUser?.displayName
+                            ?: auth.currentUser?.displayName
                         username = name ?: "User"
+
+                        // ADDED: Fetch email and photoUrl
+                        email = document.getString("email") ?: auth.currentUser?.email ?: ""
+                        photoUrl = document.getString("photoUrl")
                     } else {
-                        username = FirebaseAuth.getInstance().currentUser?.displayName ?: "User"
+                        username = auth.currentUser?.displayName ?: "User"
+                        email = auth.currentUser?.email ?: ""
                     }
                 }
                 .addOnFailureListener {
-                    username = FirebaseAuth.getInstance().currentUser?.displayName ?: "User"
+                    username = auth.currentUser?.displayName ?: "User"
+                    email = auth.currentUser?.email ?: ""
                 }
         } else {
             username = "Guest"
+            email = ""
+        }
+    }
+
+    // ADDED: Function to update profile locally for instant UI refresh
+    fun updateLocalUserProfile(newName: String, newEmail: String, newPhotoUrl: String?) {
+        username = newName
+        email = newEmail
+        if (newPhotoUrl != null) {
+            photoUrl = newPhotoUrl
         }
     }
 
     private fun fetchAndCalculateStats() {
-        val userId = FirebaseAuth.getInstance().currentUser?.uid
+        val userId = auth.currentUser?.uid
         if (userId == null) {
             // No user logged in, do not start timer automatically
             return
@@ -179,23 +253,27 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
                 recentTestName = document.getString("recentTestName") ?: "No recent test"
                 recentTestScore = document.getDouble("recentTestScore")?.toFloat() ?: 0.0f
 
-                // Note: We do NOT start the timer here anymore.
-                // It will be started by the Lifecycle Observer (onResume)
+                // Mark data as loaded
+                isDataLoaded = true
+
+                // If app is currently in foreground, start timer now
+                if (ProcessLifecycleOwner.Companion.get().lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    startTimer()
+                }
             }
         }
     }
 
     fun setDailyGoal(minutes: Int) {
         dailyGoalMinutes = minutes
-        studyTimeMinutes = studyTimeMinutes // Force recomposition
 
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val userId = auth.currentUser?.uid ?: return
         val userRef = FirebaseFirestore.getInstance().collection("users").document(userId)
         userRef.update("dailyGoalMinutes", minutes)
     }
 
     private fun saveTimeToFirestore(todayMinutes: Int) {
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val userId = auth.currentUser?.uid ?: return
         val userRef = FirebaseFirestore.getInstance().collection("users").document(userId)
         val currentDate = dateFormatter.format(Date())
 
@@ -222,14 +300,14 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
 
     // --- Reset Stats ---
     private fun resetStats() {
-        currentStreak = 0
         studyTimeMinutes = 0
+        currentStreak = 0
         correctAnswers = 0
         totalAnswers = 0
         recentTestName = "No recent test"
         recentTestScore = 0.0f
 
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val userId = auth.currentUser?.uid ?: return
         val userRef = FirebaseFirestore.getInstance().collection("users").document(userId)
         userRef.update(
             mapOf(
@@ -261,11 +339,5 @@ class DashboardViewModel : ViewModel(), DefaultLifecycleObserver {
                 resetStats()
             }
         }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        // Remove observer when ViewModel is destroyed
-        ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
     }
 }

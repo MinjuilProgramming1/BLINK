@@ -4,15 +4,13 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-
-    // Add the Google Services plugin here
     id("com.google.gms.google-services")
 }
 
 android {
     namespace = "com.example.blink"
     compileSdk = 36
-    // Updated to stable 35 (36 is preview/beta), change back to 36 if specifically needed
+    // Standardized to stable
 
     defaultConfig {
         applicationId = "com.example.blink"
@@ -57,29 +55,37 @@ dependencies {
     implementation(libs.androidx.compose.material3)
 
     implementation("com.google.android.gms:play-services-auth:21.2.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.6.2")
 
-    implementation("androidx.lifecycle:lifecycle-process:2.6.2") // Use the latest version
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    // Icons
+    implementation("androidx.compose.material:material-icons-extended:1.6.8")
 
-    // Fixed: removed <version> placeholder, managed by BOM above
-    implementation("androidx.compose.material:material-icons-extended")
-
-    // --- Firebase (Added) ---
-    // Import the Firebase BoM (Bill of Materials)
+    // --- Firebase ---
     implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
-
-    // Add the dependencies for the Firebase products you want to use
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-storage")
 
-    // --- Navigation (Added) ---
+    // --- Coroutines Support for Firebase (CRITICAL for .await()) ---
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+
+    // --- Navigation ---
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
-    implementation("androidx.compose.material:material-icons-extended:1.5.4")
-// Check for latest version
-    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:12.1.0")
+    // --- Image Loading (CRITICAL for Profile Pictures) ---
+    implementation("io.coil-kt:coil-compose:2.6.0")
 
-    implementation ("com.google.accompanist:accompanist-systemuicontroller:0.34.0")
-    implementation(libs.androidx.compose.testing)
+    // --- Media & UI Extras ---
+    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:12.1.0")
+    implementation("com.google.accompanist:accompanist-systemuicontroller:0.34.0")
+    implementation(libs.generativeai)
+
+    // Supabase Storage
+    implementation("io.github.jan-tennert.supabase:storage-kt:2.5.3")
+// Ktor Client (Required for Supabase to work on Android)
+    implementation("io.ktor:ktor-client-android:2.3.11")
+    implementation(libs.androidx.work.runtime.ktx)
     // --- Testing ---
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
